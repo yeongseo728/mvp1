@@ -287,6 +287,7 @@
   .card{border-radius:var(--ds-radius-card);box-shadow:none}
   .card-t{font-weight:600;line-height:24px;color:var(--ds-text-strong)}
   .card-t small{font-size:12px;line-height:18px;color:var(--ds-text-secondary)}
+  .sec-tip{margin:-4px 4px 10px;font-size:14px;font-weight:400;line-height:22px;color:var(--ds-text-primary)}
   .note{color:var(--ds-gray-700);line-height:20px}
   .cta{background:linear-gradient(to bottom,rgba(242,243,248,0),var(--bg) 18%)}
   .btn{border-radius:var(--ds-radius-btn);font-size:16px;font-weight:600;line-height:24px;background:var(--ds-primary-strong);box-shadow:none}
@@ -1054,6 +1055,14 @@ const Q = [
 Q.forEach((q,i)=>{ q.id = 'q' + (i + 1); q.n = i + 1; });
 const BY_ID = Object.fromEntries(Q.map(q=>[q.id, q]));
 const SECTIONS = [...new Set(Q.map(q=>q.cat))];
+// 질문 목록에서 묶음 제목 아래에 보여 주는 "이럴 때 보세요" 한 줄 (2026-12-02 사용자와 정함)
+const SECTION_TIP = {
+  '상대방 확인':'계약하러 나온 사람과 중개사를 믿어도 되는지 볼 때',
+  '권리관계 확인':'집에 빚이나 밀린 세금이 있는지 볼 때',
+  '집 상태 확인':'사람이 살 수 있는 주택으로 등록된 집인지 볼 때',
+  '계약 조건 확인':'계약서에 적을 조건과 금액이 괜찮은지 볼 때',
+  '돈이 오가는 순간':'계약금·잔금·중개보수를 보내기 전에'
+};
 
 const TIPS = {
   '구두로 들음':'구두 답변은 기록이 남지 않아요. 같은 내용을 문자로 다시 받아 두세요.',
@@ -1093,7 +1102,7 @@ const state = {sel: nextOpen()};
 /* ---------- ① 질문 목록 ---------- */
 function buildList(){
   $('list').innerHTML = SECTIONS.map((s,i)=>
-    '<div class="grp" data-sec><div class="card-t">' + s + '<small></small></div><div class="card">' +
+    '<div class="grp" data-sec><div class="card-t">' + s + '<small></small></div>' + (SECTION_TIP[s] ? '<p class="sec-tip">' + SECTION_TIP[s] + '</p>' : '') + '<div class="card">' +
     Q.filter(q=>q.cat === s).map(q=>
       '<div class="item" data-id="' + q.id + '" role="button" tabindex="0"><span class="ck"></span><div class="txt"><p class="qt"></p><p class="tg"></p></div></div>'
     ).join('') + '</div></div>'
