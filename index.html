@@ -410,6 +410,24 @@
   .r-link{display:flex;justify-content:center;margin-top:12px}
   #pr .scroll{padding-bottom:40px}
   #a-rent .rent-entry{margin-top:0}
+  #a-words .rent-entry,#r-words .rent-entry{margin-top:0}
+  /* 어려운 말 풀이 (올려 주신 파일의 「어려운 말 풀이」 모양 그대로, 2026-12-02) */
+  .g-item{padding:14px 16px}
+  .g-item + .g-item{border-top:1px solid var(--ds-divider)}
+  .g-item b{display:block;font-size:16px;font-weight:600;line-height:24px;color:var(--ds-text-strong)}
+  .g-item p{margin-top:2px;font-size:14px;line-height:21px;color:var(--ds-text-primary)}
+  .g-fold summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer}
+  .g-fold summary::-webkit-details-marker{display:none}
+  .g-fold summary b{flex:none}
+  .g-fold summary span{flex:1;min-width:0;font-size:14px;line-height:21px;color:var(--ds-text-secondary)}
+  .g-fold summary::after{content:'';flex:none;width:7px;height:7px;border-right:2px solid var(--ds-gray-500);border-bottom:2px solid var(--ds-gray-500);transform:rotate(45deg);margin:-4px 2px 0 0;transition:transform .15s}
+  .g-fold[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+  .g-item.g-fold{padding:0}
+  .g-fold summary{position:relative;padding:14px 40px 14px 16px;min-height:48px;flex-wrap:wrap;row-gap:2px}
+  .g-fold summary::after{position:absolute;right:18px;top:50%;margin:-6px 0 0 0;transform:rotate(45deg)}
+  .g-fold[open] summary::after{margin-top:-2px;transform:rotate(-135deg)}
+  .g-fold summary span{flex:1 1 150px}
+  .g-fold > p{margin:0 16px 14px}
 
   /* ---------- 첫 화면: 한눈에 보는 흐름 (2026-11-19) ---------- */
   .hero{margin-top:20px;padding:20px 18px 18px}
@@ -575,6 +593,15 @@
         </div>
       </section>
 
+      <!-- 어려운 말 풀이 (5번 답 화면·판단 결과에서 열어요) -->
+      <section class="view" id="pw" aria-label="어려운 말 풀이">
+        <div class="nav">
+          <button type="button" class="back" data-back aria-label="답변으로" id="w-back"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>답변</span></button>
+          <span class="title"></span><span></span>
+        </div>
+        <div class="scroll" id="w-body"></div>
+      </section>
+
       <!-- ② 답변 입력 -->
       <section class="view" id="p2" aria-label="답변 입력">
         <div class="nav">
@@ -591,6 +618,7 @@
               <div class="why"><b>왜 물어봐야 하나요?</b><span id="a-why"></span></div>
             </div>
           </div>
+          <div class="grp" id="a-words" hidden></div>
           <div class="grp" id="a-rent" hidden></div>
           <div class="grp" id="a-lookup" hidden></div>
           <div id="a-fields"></div>
@@ -630,6 +658,7 @@
             <div class="card-t">판단 이유</div>
             <div class="card"><ul class="reasons" id="r-reasons"></ul></div>
           </div>
+          <div class="grp" id="r-words" hidden></div>
           <div class="grp">
             <div class="card-t">주의사항</div>
             <div class="card risk"><span id="r-risk"></span><p class="tip" id="r-tip"></p></div>
@@ -1130,6 +1159,9 @@ function renderAnswer(){
   // 12번(시세 비교)에서만 동네 시세 화면으로 가는 칸을 보여 줘요
   $('a-rent').hidden = q.id !== 'q12';
   $('a-rent').innerHTML = q.id === 'q12' ? '<button type="button" class="rent-entry" data-rent><span class="re-ic">' + RENT_ICON + '</span><span class="re-t"><b>동네 시세 확인해 보기</b><span>서울 구·동별 최근 3달 실제 거래</span></span></button>' : '';
+  // 5번(근저당 확인)에서만 어려운 말 풀이로 가는 칸을 보여 줘요
+  $('a-words').hidden = q.id !== 'q5';
+  $('a-words').innerHTML = q.id === 'q5' ? WORDS_ENTRY : '';
   $('a-ans').value = a.memo;
   $('a-cnt').textContent = a.memo.length + ' / 300';
   document.querySelectorAll('#p2 .chips').forEach(g=>{
@@ -1327,6 +1359,8 @@ function renderResult(){
   $('r-verdict').dataset.lv = j.level;
   $('r-title').textContent = HEAD[j.level];
   $('r-reasons').innerHTML = j.reasons.map(r=>'<li class="' + r[0] + '">' + esc(r[1]) + '</li>').join('');
+  $('r-words').hidden = q.id !== 'q5';
+  $('r-words').innerHTML = q.id === 'q5' ? WORDS_ENTRY : '';
   $('r-risk').textContent = q.risk;
   $('r-tip').textContent = TIPS[a.how];
   $('r-acts').innerHTML = q.acts.map((t,i)=>'<div class="act"><span class="num">' + (i + 1) + '</span><span>' + t + '</span></div>').join('');
@@ -1467,6 +1501,40 @@ $('r-out').addEventListener('click', e=>{ if(e.target.id === 'r-more'){ rShown +
 let rentFrom = 'ps';
 document.addEventListener('click', e=>{ if(e.target.closest('[data-rent]')){ rentFrom = curView === 'p2' ? 'p2' : 'ps'; go('pr'); } });
 const RENT_BACK = {p0:['처음','시작 화면으로'], p2:['답변','답변으로'], ps:['기타 서비스','기타 서비스로']};
+
+/* ---------- 어려운 말 풀이 (2026-12-02 사용자와 정함) ----------
+   올려 주신 파일의 「어려운 말 풀이」 9개를 문장 그대로 옮기고, "내 앞 순서"는 앱 계산 설명을 바탕으로 한 줄 더했어요.
+   5번 답 화면과 5번 판단 결과에서 열고, 연 곳으로 돌아가요. 아무것도 저장하지 않아요. */
+const WORDS = [
+  ['등기부등본', '집의 주인과 그 집에 걸린 빚(근저당 등)이 적힌 공식 기록이에요.'],
+  ['근저당 · 채권최고액', '집주인이 집을 담보로 돈을 빌린 기록이에요. 채권최고액은 경매 때 돈을 빌려준 쪽(은행 등)이 먼저 가져갈 수 있는 최대 금액이에요.'],
+  ['선순위 보증금', '나보다 먼저 이 건물에 들어와 사는 세입자들의 보증금이에요. 경매 때 나보다 먼저 받아요.'],
+  ['내 앞 순서', '경매 때 내 보증금보다 먼저 받아 가는 돈이에요. 지금 등기부의 근저당 채권최고액과, 나보다 먼저 확정일자를 받은 세입자 보증금을 더한 금액이에요.'],
+  ['최우선변제 (소액임차인)', '서울은 보증금이 1억 6,500만 원 이하면 5,500만 원까지 근저당보다 먼저 돌려받아요(집값의 절반까지).'],
+  ['전입신고', '이 집으로 이사했다고 신고하는 거예요. 입주와 전입신고를 마치면 다음 날 0시부터 집주인이 바뀌어도 계속 살 수 있는 권리(대항력)가 생겨요.'],
+  ['확정일자', '계약서에 받는 날짜 도장이에요. 입주·전입신고와 함께 갖추면 경매 때 순서대로 보증금을 받을 수 있어요(우선변제권).'],
+  ['건축물대장', '건물이 주택인지 상가(근린생활시설)인지, 위반건축물인지 적힌 서류예요.'],
+  ['공제증서', '중개사가 가입한 손해배상 보증 증서예요. 중개사 잘못으로 손해를 보면 여기서 보상받아요.'],
+  ['특약', '계약서에 따로 적는 약속이에요. 말로 한 약속은 나중에 증명하기 어려워요.']
+];
+const GLOSS = {
+  '등기부등본':'집주인·근저당 확인', '근저당 · 채권최고액':'집을 담보로 한 대출 기록', '선순위 보증금':'나보다 먼저 들어온 세입자 보증금',
+  '내 앞 순서':'내 보증금보다 먼저 받아 가는 돈', '최우선변제 (소액임차인)':'소액 보증금 먼저 돌려받기', '전입신고':'이사했다고 신고하기',
+  '확정일자':'계약서에 받는 공식 날짜', '건축물대장':'주택으로 등록됐는지', '공제증서':'중개사 손해배상 보증', '특약':'계약서에 따로 적는 약속'
+};
+const WORDS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5 8 4.5 4 4.5v14c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-14c-4 0-6.5.5-8 2z"/><path d="M12 6.5v14"/></svg>';
+const WORDS_ENTRY = '<button type="button" class="rent-entry" data-words><span class="re-ic">' + WORDS_ICON + '</span><span class="re-t"><b>어려운 말 풀이 보기</b><span>근저당·채권최고액·최우선변제·내 앞 순서 뜻</span></span></button>';
+$('w-body').innerHTML = '<div class="large"><h1>어려운 말 풀이</h1></div>' +
+  '<div class="grp"><div class="card">' + WORDS.map(w=>'<details class="g-item g-fold"><summary><b>' + w[0] + '</b><span>' + GLOSS[w[0]] + '</span></summary><p>' + w[1] + '</p></details>').join('') + '</div></div>' +
+  '<p class="note">참고용 안내이며 법률 자문이 아니에요.</p>';
+let wordFrom = 'p2';
+const WORD_BACK = {p2:['답변','답변으로'], p3:['판단 결과','판단 결과로']};
+function wordBack(){
+  const b = WORD_BACK[wordFrom] || WORD_BACK.p2;
+  $('w-back').querySelector('span').textContent = b[0];
+  $('w-back').setAttribute('aria-label', b[1]);
+}
+document.addEventListener('click', e=>{ if(e.target.closest('[data-words]')){ wordFrom = curView === 'p3' ? 'p3' : 'p2'; go('pw'); } });
 function rentBack(){
   const b = RENT_BACK[rentFrom] || RENT_BACK.ps;
   $('r-back').querySelector('span').textContent = b[0];
@@ -1514,7 +1582,9 @@ function show(id){
   const vs = document.querySelector('.views');
   if(tab){ vs.classList.add('instant'); busyUntil = Date.now() + 100; }
   // 12번 답 화면에서 연 시세 화면은 답 화면 오른쪽에서 들어와요
-  const order = rentFrom === 'p2' ? ['p0','p1','ps','p2','pr','p3'] : rentFrom === 'p0' ? ['p0','pr','p1','ps','p2','p3'] : ORDER;
+  const order = (rentFrom === 'p2' ? ['p0','p1','ps','p2','pr','p3'] : rentFrom === 'p0' ? ['p0','pr','p1','ps','p2','p3'] : ORDER).slice();
+  // 어려운 말 풀이는 연 화면(5번 답 화면 또는 판단 결과) 오른쪽에서 들어와요
+  order.splice(order.indexOf(wordFrom) + 1, 0, 'pw');
   const k = order.indexOf(id);
   order.forEach((v,i)=>{
     const el = $(v);
@@ -1529,10 +1599,11 @@ function show(id){
 }
 
 function go(id){
-  depth = id === 'pr' ? DEPTH[rentFrom] + 1 : DEPTH[id];
+  depth = id === 'pr' ? DEPTH[rentFrom] + 1 : id === 'pw' ? DEPTH[wordFrom] + 1 : DEPTH[id];
   if(id === 'ps') renderServices();
   if(id === 'pr') renderRent();
-  history.pushState({v:id, d:depth, from:rentFrom}, '');
+  if(id === 'pw') wordBack();
+  history.pushState({v:id, d:depth, from:rentFrom, wf:wordFrom}, '');
   show(id);
 }
 
@@ -1542,6 +1613,7 @@ window.addEventListener('popstate', e=>{
   if(v === 'p3' && !ready(state.sel)) v = 'p2';
   depth = (e.state && e.state.d != null) ? e.state.d : DEPTH[v];
   if(v === 'pr') rentFrom = (e.state && e.state.from) || 'ps';
+  if(v === 'pw'){ wordFrom = (e.state && e.state.wf) || 'p2'; wordBack(); }
   if(v === 'ps') renderServices();
   if(v === 'pr') renderRent();
   if(v === 'p0') renderStart();
